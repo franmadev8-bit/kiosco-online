@@ -1,0 +1,8 @@
+allowBuilds:
+  '@prisma/engines': false
+  prisma: false
+overrides:
+  effect@<=3.22.0: ^3.22.1
+  tmp@<0.2.6: ^0.2.6
+  undici@<6.28.1: ^6.28.1
+  undici@>=4.0.0 <6.29.1: ^6.29.1

@@ -1,0 +1,131 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String         @id @default(uuid())
+  email         String         @unique
+  name          String?
+  passwordHash  String
+  role          Role           @default(CASHIER)
+  active        Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  cashRegisters CashRegister[]
+  exportJobs    ExportJob[]
+}
+
+model CashRegister {
+  id              String   @id @default(uuid())
+  userId          String
+  openAt_CloseAt  DateTime @default(now())
+  openingAmount   Float
+  expectingAmount Float
+  countedAmount   Float
+  status          Status   @default(CLOSED)
+
+  user  User   @relation(fields: [userId], references: [id])
+  sales Sale[]
+}
+
+model Sale {
+  id             String        @id @default(uuid())
+  number         Int           @default(autoincrement())
+  cashRegisterId String
+  total          Float
+  paymentMethod  PaymentMethod @default(CASH)
+  status         SaleStatus    @default(COMPLETED)
+  createdAt      DateTime      @default(now())
+
+  cashRegister CashRegister @relation(fields: [cashRegisterId], references: [id])
+}
+
+model Category {
+  id       String    @id @default(uuid())
+  name     String
+  products Product[]
+}
+
+model Product {
+  id         String   @id @default(uuid())
+  name       String
+  barcode    String?  @unique
+  price      Float
+  stock      Int
+  minStock   Int
+  categoryId String
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  category Category @relation(fields: [categoryId], references: [id])
+}
+
+model OutBoxEvent {
+  id          String          @id @default(uuid())
+  type        OutBoxEventType @default(STOCK_LOW)
+  payload     Json
+  createdAt   DateTime        @default(now())
+  publishedAt DateTime?
+  attempts    Int             @default(0)
+}
+
+model ExportJob {
+  id                   String          @id @default(uuid())
+  requestedBy          String
+  type                 String          @default("SALES")
+  from_to              DateTime        @default(now())
+  status               ExportJobStatus @default(QUEUED)
+  progress             Int             @default(0)
+  filePath             String
+  error                String?
+  createdAt_finishedAt DateTime        @default(now())
+
+  user User @relation(fields: [requestedBy], references: [id])
+}
+
+// Enums
+enum Role {
+  OWNER
+  CASHIER
+}
+
+enum Status {
+  OPEN
+  CLOSED
+}
+
+enum PaymentMethod {
+  CASH
+  DEBIT
+  CREDIT
+  TRANSFER
+}
+
+enum SaleStatus {
+  COMPLETED
+  VOIDED
+}
+
+enum OutBoxEventType {
+  STOCK_LOW
+  CASH_CLOSED
+  SALE_VOIDED
+  EXPORT_REQUESTED
+}
+
+enum ExportJobStatus {
+  QUEUED
+  PROCESSING
+  FAILED
+  DONE
+}
